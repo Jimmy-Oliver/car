@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Maybach 360 Viewer</title>
+  <style>
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial;
+      background: black;
+    }
+    .car{
+      width:100%;
+      max-width:900px;
+      margin:0 auto;
+      padding:20px;
+    }
+    .stage{
+      position:relative;
+      overflow:hidden;
+      border-radius:8px;
+      background:#000000;
+      display:flex;
+      align-items:center;
+      justify-content:center
+    }
+    .stage img{
+      max-width:100%;
+      height:auto;
+      display:block;
+      user-select:none;
+      pointer-events:none
+    }
+  </style>
+</head>
+<body>
+  <div class="car">
+    <div class="stage" id="stage">
+      <img id="productImage" alt="360 product frame" src="" draggable="false" />
+    </div>
+  </div>
+
+  <script>
+(function(){
+  const TOTAL = 35;
+  const IMAGE_PATH = '360/';
+  const FILE_PREFIX = '680-solidpaintblack-';
+  const FILE_EXT = '.webp';
+  const SENSITIVITY = 6;
+
+  const imgEl = document.getElementById('productImage');
+  const stage = document.getElementById('stage');
+
+  let current = 0;
+  let dragging = false;
+  let startX = 0;
+  let lastX = 0;
+  let images = new Array(TOTAL);
+
+  function frameUrl(i){
+    return `${IMAGE_PATH}${FILE_PREFIX}${i+1}${FILE_EXT}`;
+  }
+
+  function preloadAll(){
+    for(let i=0; i<TOTAL; i++){
+      const image = new Image();
+      image.src = frameUrl(i);
+      images[i] = image;
+    }
+    showFrame(0);
+  }
+
+  function showFrame(index){
+    if(index < 0) index = (index % TOTAL) + TOTAL;
+    index = index % TOTAL;
+    current = index;
+    imgEl.src = images[index]?.src || frameUrl(index);
+  }
+
+  function pointerDown(e){
+    dragging = true;
+    startX = getX(e);
+    lastX = startX;
+  }
+
+  function pointerMove(e){
+    if(!dragging) return;
+    const x = getX(e);
+    const dx = x - lastX;
+    if(Math.abs(dx) >= SENSITIVITY){
+      const step = Math.floor(Math.abs(dx) / SENSITIVITY);
+      showFrame(current + (dx > 0 ? -step : step));
+      lastX = x;
+    }
+  }
+
+  function pointerUp(){
+    dragging = false;
+  }
+
+  function getX(e){
+    return e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+  }
+
+  stage.addEventListener('mousedown', pointerDown);
+  window.addEventListener('mousemove', pointerMove);
+  window.addEventListener('mouseup', pointerUp);
+  stage.addEventListener('touchstart', pointerDown, {passive:true});
+  window.addEventListener('touchmove', pointerMove, {passive:true});
+  window.addEventListener('touchend', pointerUp, {passive:true});
+
+  preloadAll();
+})();
+  </script>
+</body>
+</html>
